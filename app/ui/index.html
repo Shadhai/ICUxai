@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ICU Command Center</title>
+  <style>
+    :root {
+      --bg0: #070b17;
+      --bg1: #101838;
+      --glass: rgba(20, 31, 70, 0.72);
+      --stroke: rgba(129, 153, 231, 0.25);
+      --txt: #f2f6ff;
+      --muted: #9fb0df;
+      --ok: #35d18a;
+      --warn: #ffb24a;
+      --bad: #ff6d7a;
+      --brand: #7598ff;
+      --violet: #9b7dff;
+      --cyan: #3dd3ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--txt);
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      background:
+        radial-gradient(1000px 420px at 8% -20%, rgba(122, 95, 255, 0.24), transparent 60%),
+        radial-gradient(900px 400px at 95% -10%, rgba(67, 203, 255, 0.2), transparent 60%),
+        linear-gradient(145deg, var(--bg0), var(--bg1));
+      min-height: 100vh;
+    }
+    .wrap { width: min(1300px, 95vw); margin: 18px auto 28px; }
+    .top {
+      display: flex; justify-content: space-between; align-items: center; gap: 14px;
+      margin-bottom: 14px;
+    }
+    .h1 { margin: 0; font-size: 29px; letter-spacing: .3px; }
+    .sub { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .ep {
+      padding: 10px 14px; border: 1px solid var(--stroke);
+      border-radius: 999px; background: var(--glass); color: #d7e4ff; font-size: 12px;
+      backdrop-filter: blur(7px);
+    }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(12, 1fr); }
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--stroke);
+      border-radius: 16px;
+      padding: 14px;
+      backdrop-filter: blur(9px);
+      box-shadow: 0 12px 32px rgba(4, 10, 27, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+    .controls { grid-column: span 12; }
+    .kpi { grid-column: span 9; }
+    .risk { grid-column: span 3; }
+    .trend { grid-column: span 8; }
+    .xai { grid-column: span 4; }
+    .logs { grid-column: span 12; }
+    .title { margin: 0 0 10px; color: #dbe6ff; font-size: 14px; letter-spacing: .2px; text-transform: uppercase; }
+    .row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+    label { color: var(--muted); font-size: 12px; }
+    select, input, button {
+      border-radius: 11px; border: 1px solid #3b4e8e;
+      padding: 10px 12px; color: var(--txt);
+      background: #0f1736;
+      font-size: 13px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    .primary { background: linear-gradient(120deg, #3b57db, #4e7eff); }
+    .secondary { background: #24356b; }
+    .danger { background: linear-gradient(120deg, #872f44, #be3d5a); border-color: #c14b66; }
+    .chip {
+      font-size: 12px; border-radius: 999px; border: 1px solid var(--stroke);
+      padding: 6px 10px; background: rgba(17, 25, 58, .85); color: #cfe0ff;
+    }
+    .chip-ok { color: #bff3dd; border-color: rgba(53, 209, 138, 0.35); }
+    .chip-warn { color: #ffe0b3; border-color: rgba(255, 178, 74, 0.38); }
+    .chip-bad { color: #ffd2d7; border-color: rgba(255, 109, 122, 0.42); }
+    .kpi-grid { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tile {
+      border: 1px solid rgba(101, 127, 206, 0.3);
+      background: linear-gradient(180deg, rgba(20, 31, 70, 0.76), rgba(14, 22, 51, 0.8));
+      border-radius: 12px; padding: 10px;
+    }
+    .tile .n { color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+    .tile .v { font-size: 22px; font-weight: 700; }
+    .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+    .risk-wrap { display:flex; flex-direction:column; gap:8px; align-items:center; }
+    .gauge {
+      width: 140px; height: 140px; border-radius: 50%;
+      background: conic-gradient(var(--ok) 0deg, var(--ok) 0deg, #233159 0deg 360deg);
+      display:flex; align-items:center; justify-content:center;
+      position: relative;
+    }
+    .gauge::after {
+      content:""; width:104px; height:104px; border-radius:50%;
+      background: #10173a; border: 1px solid rgba(119, 146, 230, 0.32);
+      position:absolute;
+    }
+    .gauge-val { position: relative; z-index: 1; text-align:center; }
+    .gauge-val .big { font-size: 24px; font-weight: 800; }
+    .gauge-val .small { font-size: 11px; color: var(--muted); }
+    .line {
+      width: 100%; height: 240px; border: 1px solid rgba(90,115,188,0.3);
+      background: linear-gradient(180deg, rgba(10,15,35,0.65), rgba(9,14,31,0.8));
+      border-radius: 14px;
+    }
+    .xai p { margin: 7px 0; font-size: 13px; line-height: 1.38; color: #e7eeff; }
+    .xai span { color: var(--muted); }
+    .status {
+      margin-top: 8px; padding: 9px 11px; border-radius: 11px;
+      font-size: 12px; background: rgba(18, 28, 61, 0.75); border: 1px solid rgba(88,113,184,0.34);
+      color: #bfd0fb;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid rgba(83, 107, 176, 0.35); padding: 8px 6px; text-align: left; }
+    th { color: #b5c6f1; font-weight: 600; }
+    @media (max-width: 1080px) {
+      .kpi, .risk, .trend, .xai { grid-column: span 12; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div>
+        <h1 class="h1">ICU AI Command Center</h1>
+        <p class="sub">Real-time decision support, RL simulation, and explainable interventions</p>
+      </div>
+      <div class="ep" id="episodePill">episode: not started</div>
+    </header>
+
+    <section class="grid">
+      <article class="card controls">
+        <h2 class="title">Mission Control</h2>
+        <div class="row" style="margin-bottom:10px;">
+          <label for="task">Task</label>
+          <select id="task">
+            <option value="easy">Easy - Stabilize vitals</option>
+            <option value="medium">Medium - Multi-condition</option>
+            <option value="hard">Hard - ICU crisis + constraints</option>
+          </select>
+          <label for="seed">Seed</label>
+          <input id="seed" type="number" value="42" style="width:98px;">
+          <button class="primary" id="resetBtn">Reset Episode</button>
+          <button class="secondary" id="autoStepBtn">AI Auto Step</button>
+          <button class="secondary" id="runFiveBtn">Run 5 AI Steps</button>
+          <label for="doctorSelect">Doctor</label>
+          <select id="doctorSelect" style="min-width: 210px;"></select>
+          <button class="secondary" id="assignDoctorBtn">Assign Doctor</button>
+        </div>
+        <div class="row">
+          <button class="secondary actionBtn" data-action="administer_drug">administer_drug</button>
+          <button class="secondary actionBtn" data-action="adjust_ventilator">adjust_ventilator</button>
+          <button class="secondary actionBtn" data-action="request_lab">request_lab</button>
+          <button class="danger actionBtn" data-action="escalate_care">escalate_care</button>
+          <span class="chip" id="modeChip">Policy mode: unknown</span>
+          <span class="chip" id="doneChip">Episode: idle</span>
+          <span class="chip" id="doctorChip">Doctor: unassigned</span>
+        </div>
+        <div class="status" id="statusMsg">Ready. Reset an episode to start monitoring.</div>
+      </article>
+
+      <article class="card kpi">
+        <h2 class="title">Live Clinical State</h2>
+        <div class="kpi-grid">
+          <div class="tile"><div class="n">HR</div><div class="v" id="HR">-</div></div>
+          <div class="tile"><div class="n">BP</div><div class="v" id="BP">-</div></div>
+          <div class="tile"><div class="n">SpO2</div><div class="v" id="SpO2">-</div></div>
+          <div class="tile"><div class="n">Temp</div><div class="v" id="Temp">-</div></div>
+          <div class="tile"><div class="n">Lactate</div><div class="v" id="lactate">-</div></div>
+          <div class="tile"><div class="n">WBC</div><div class="v" id="WBC">-</div></div>
+          <div class="tile"><div class="n">pH</div><div class="v" id="pH">-</div></div>
+          <div class="tile"><div class="n">Beds / Vents</div><div class="v" id="resources">-</div></div>
+        </div>
+      </article>
+
+      <article class="card risk">
+        <h2 class="title">Risk Index</h2>
+        <div class="risk-wrap">
+          <div class="gauge" id="gauge">
+            <div class="gauge-val">
+              <div class="big" id="survival">-</div>
+              <div class="small">survival</div>
+            </div>
+          </div>
+          <div class="chip" id="stepChip">step: -</div>
+          <div class="chip" id="metaChip">task: - | diff: -</div>
+          <div class="chip" id="rewardChip">reward: -</div>
+        </div>
+      </article>
+
+      <article class="card trend">
+        <h2 class="title">Trajectory Timeline</h2>
+        <canvas class="line" id="trendCanvas" width="860" height="240"></canvas>
+      </article>
+
+      <article class="card xai">
+        <h2 class="title">Explainable AI Reasoning</h2>
+        <p><span>Last Action</span><br><strong id="lastAction">-</strong></p>
+        <p><span>Decision Reason</span><br><span id="decisionReason">-</span></p>
+        <p><span>Risk Assessment</span><br><span id="riskAssessment">-</span></p>
+        <p><span>Expected Outcome</span><br><span id="expectedOutcome">-</span></p>
+      </article>
+
+      <article class="card logs">
+        <h2 class="title">Intervention Timeline</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Step</th><th>Action</th><th>Reward</th><th>Done</th><th>Survival</th><th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const refs = {
+      episodePill: document.getElementById("episodePill"),
+      statusMsg: document.getElementById("statusMsg"),
+      modeChip: document.getElementById("modeChip"),
+      doctorChip: document.getElementById("doctorChip"),
+      doneChip: document.getElementById("doneChip"),
+      stepChip: document.getElementById("stepChip"),
+      metaChip: document.getElementById("metaChip"),
+      rewardChip: document.getElementById("rewardChip"),
+      gauge: document.getElementById("gauge"),
+      survival: document.getElementById("survival"),
+      HR: document.getElementById("HR"),
+      BP: document.getElementById("BP"),
+      SpO2: document.getElementById("SpO2"),
+      Temp: document.getElementById("Temp"),
+      lactate: document.getElementById("lactate"),
+      WBC: document.getElementById("WBC"),
+      pH: document.getElementById("pH"),
+      resources: document.getElementById("resources"),
+      lastAction: document.getElementById("lastAction"),
+      decisionReason: document.getElementById("decisionReason"),
+      riskAssessment: document.getElementById("riskAssessment"),
+      expectedOutcome: document.getElementById("expectedOutcome"),
+      logBody: document.getElementById("logBody"),
+      trendCanvas: document.getElementById("trendCanvas"),
+    };
+
+    const history = { spO2: [], bp: [], hr: [], survival: [] };
+    let episodeDone = false;
+    let doctorOptionsLoaded = false;
+
+    function statusClass(key, value) {
+      if (key === "SpO2") return value >= 94 ? "ok" : value >= 88 ? "warn" : "bad";
+      if (key === "BP") return value >= 90 ? "ok" : value >= 75 ? "warn" : "bad";
+      if (key === "HR") return value >= 60 && value <= 110 ? "ok" : "warn";
+      if (key === "Temp") return value >= 36 && value <= 38.2 ? "ok" : "warn";
+      if (key === "lactate") return value <= 2.2 ? "ok" : value <= 4 ? "warn" : "bad";
+      if (key === "pH") return value >= 7.32 && value <= 7.45 ? "ok" : "warn";
+      return "";
+    }
+
+    function setMetric(el, value, cls) {
+      el.textContent = value;
+      el.className = "v " + cls;
+    }
+
+    function updateGauge(survival) {
+      const pct = Math.max(0, Math.min(100, Math.round(survival * 100)));
+      let color = "#35d18a";
+      if (pct < 40) color = "#ff6d7a";
+      else if (pct < 70) color = "#ffb24a";
+      refs.gauge.style.background = `conic-gradient(${color} 0deg ${pct * 3.6}deg, #233159 ${pct * 3.6}deg 360deg)`;
+      refs.survival.textContent = `${pct}%`;
+    }
+
+    function pushHistory(state) {
+      const cap = 40;
+      history.spO2.push(state.vitals.SpO2);
+      history.bp.push(state.vitals.BP);
+      history.hr.push(state.vitals.HR);
+      history.survival.push(state.survival_probability * 100);
+      Object.keys(history).forEach(k => { if (history[k].length > cap) history[k].shift(); });
+      drawTrend();
+    }
+
+    function drawSeries(ctx, arr, color, minY, maxY, w, h, pad) {
+      if (arr.length < 2) return;
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      arr.forEach((val, i) => {
+        const x = pad + (i / (arr.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((val - minY) / (maxY - minY)) * (h - pad * 2);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function drawTrend() {
+      const c = refs.trendCanvas;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height, pad = 20;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(127,152,225,0.2)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 5; i++) {
+        const y = pad + (i * (h - pad * 2) / 4);
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke();
+      }
+      drawSeries(ctx, history.spO2, "#3dd3ff", 60, 100, w, h, pad);
+      drawSeries(ctx, history.bp, "#9b7dff", 40, 170, w, h, pad);
+      drawSeries(ctx, history.hr, "#ffb24a", 40, 170, w, h, pad);
+      drawSeries(ctx, history.survival, "#35d18a", 0, 100, w, h, pad);
+      ctx.fillStyle = "#9fb0df";
+      ctx.font = "11px Inter, Arial";
+      ctx.fillText("SpO2", 24, 16);
+      ctx.fillStyle = "#3dd3ff"; ctx.fillRect(60, 9, 10, 3);
+      ctx.fillStyle = "#9fb0df"; ctx.fillText("BP", 82, 16);
+      ctx.fillStyle = "#9b7dff"; ctx.fillRect(102, 9, 10, 3);
+      ctx.fillStyle = "#9fb0df"; ctx.fillText("HR", 122, 16);
+      ctx.fillStyle = "#ffb24a"; ctx.fillRect(145, 9, 10, 3);
+      ctx.fillStyle = "#9fb0df"; ctx.fillText("Survival%", 166, 16);
+      ctx.fillStyle = "#35d18a"; ctx.fillRect(224, 9, 10, 3);
+    }
+
+    function addLog(step, action, reward, done, survival, note) {
+      const row = document.createElement("tr");
+      row.innerHTML = `<td>${step}</td><td>${action}</td><td>${reward.toFixed(4)}</td><td>${done}</td><td>${(survival*100).toFixed(1)}%</td><td>${note}</td>`;
+      refs.logBody.prepend(row);
+    }
+
+    function renderState(state, reward = null) {
+      setMetric(refs.HR, state.vitals.HR.toFixed(1), statusClass("HR", state.vitals.HR));
+      setMetric(refs.BP, state.vitals.BP.toFixed(1), statusClass("BP", state.vitals.BP));
+      setMetric(refs.SpO2, state.vitals.SpO2.toFixed(1), statusClass("SpO2", state.vitals.SpO2));
+      setMetric(refs.Temp, state.vitals.Temp.toFixed(2), statusClass("Temp", state.vitals.Temp));
+      setMetric(refs.lactate, state.labs.lactate.toFixed(2), statusClass("lactate", state.labs.lactate));
+      setMetric(refs.WBC, state.labs.WBC.toFixed(2), "");
+      setMetric(refs.pH, state.labs.pH.toFixed(3), statusClass("pH", state.labs.pH));
+      setMetric(refs.resources, `${state.resources.icu_beds} / ${state.resources.ventilators}`, "");
+      updateGauge(state.survival_probability);
+      refs.stepChip.textContent = `step: ${state.step} / ${state.max_steps}`;
+      refs.metaChip.textContent = `task: ${state.task} | diff: ${state.difficulty}`;
+      refs.rewardChip.textContent = `reward: ${reward === null ? "-" : reward.toFixed(4)}`;
+      const care = state.care_team || {};
+      const doctorName = care.doctor_name || "Unassigned";
+      const doctorSpecialty = care.specialty || "General ICU";
+      refs.doctorChip.textContent = `Doctor: ${doctorName} (${doctorSpecialty})`;
+      episodeDone = !state.alive || state.step >= state.max_steps;
+      refs.doneChip.textContent = episodeDone ? "Episode: completed" : "Episode: running";
+      refs.doneChip.className = `chip ${episodeDone ? "chip-bad" : "chip-ok"}`;
+      pushHistory(state);
+    }
+
+    async function fetchJson(url, method = "GET", body = null) {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : null
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.detail ? JSON.stringify(json.detail) : "Request failed");
+      return json;
+    }
+
+    async function resetEpisode() {
+      try {
+        const task = document.getElementById("task").value;
+        const seed = Number(document.getElementById("seed").value);
+        const data = await fetchJson("/reset", "POST", { task, seed });
+        refs.episodePill.textContent = `episode: ${data.episode_id.slice(0, 8)}...`;
+        refs.logBody.innerHTML = "";
+        Object.keys(history).forEach(k => history[k] = []);
+        refs.lastAction.textContent = "-";
+        refs.decisionReason.textContent = "-";
+        refs.riskAssessment.textContent = "-";
+        refs.expectedOutcome.textContent = "-";
+        refs.modeChip.textContent = "Policy mode: ready";
+        refs.modeChip.className = "chip";
+        if (!doctorOptionsLoaded) await loadDoctors();
+        renderState(data.state, null);
+        refs.statusMsg.textContent = `Episode reset completed for ${task}.`;
+      } catch (e) {
+        refs.statusMsg.textContent = `Reset failed: ${e.message}`;
+      }
+    }
+
+    async function loadDoctors() {
+      const data = await fetchJson("/doctors");
+      const select = document.getElementById("doctorSelect");
+      select.innerHTML = "";
+      data.doctors.forEach((d) => {
+        const option = document.createElement("option");
+        option.value = d.doctor_id;
+        option.textContent = `${d.doctor_name} - ${d.specialty} (${d.experience_level})`;
+        select.appendChild(option);
+      });
+      doctorOptionsLoaded = true;
+    }
+
+    async function assignDoctor() {
+      try {
+        const doctorId = document.getElementById("doctorSelect").value;
+        const data = await fetchJson("/assign_doctor", "POST", { doctor_id: doctorId });
+        renderState(data.state, null);
+        refs.statusMsg.textContent = `Assigned ${data.assigned_doctor.doctor_name}.`;
+      } catch (e) {
+        refs.statusMsg.textContent = `Doctor assignment failed: ${e.message}`;
+      }
+    }
+
+    async function manualStep(action) {
+      try {
+        const data = await fetchJson("/step", "POST", { action });
+        renderState(data.state, data.reward);
+        const auto = data.info.auto_assignment || {};
+        const note = auto.triggered
+          ? `auto_doctor:${auto.doctor_name}`
+          : (data.info.action_info.resource_exhausted ? "resource_exhausted" : (data.info.success ? "success" : "running"));
+        addLog(data.state.step, action, data.reward, data.done, data.state.survival_probability, note);
+        refs.lastAction.textContent = action;
+        refs.statusMsg.textContent = auto.triggered
+          ? `Manual intervention executed. Auto-assigned ${auto.doctor_name} (${auto.reason}).`
+          : (data.done ? "Episode finished after manual intervention." : "Manual intervention executed.");
+      } catch (e) {
+        refs.statusMsg.textContent = `Manual step failed: ${e.message}`;
+      }
+    }
+
+    async function autoStep() {
+      try {
+        const data = await fetchJson("/auto_step", "POST");
+        renderState(data.state, data.reward);
+        refs.lastAction.textContent = data.action;
+        refs.decisionReason.textContent = data.explainability.decision_reason;
+        refs.riskAssessment.textContent = data.explainability.risk_assessment;
+        refs.expectedOutcome.textContent = data.explainability.expected_outcome;
+        const llm = data.info.policy && data.info.policy.llm_enabled;
+        refs.modeChip.textContent = llm ? "Policy mode: LLM + heuristic" : "Policy mode: deterministic";
+        refs.modeChip.className = `chip ${llm ? "chip-ok" : "chip-warn"}`;
+        const auto = data.info.auto_assignment || {};
+        const note = auto.triggered
+          ? `auto_doctor:${auto.doctor_name}`
+          : (data.info.action_info.resource_exhausted ? "resource_exhausted" : (data.info.success ? "success" : "running"));
+        addLog(data.state.step, data.action, data.reward, data.done, data.state.survival_probability, note);
+        refs.statusMsg.textContent = auto.triggered
+          ? `AI action executed. Auto-assigned ${auto.doctor_name} (${auto.reason}).`
+          : (data.done ? "Episode completed by AI policy." : "AI action executed successfully.");
+      } catch (e) {
+        refs.statusMsg.textContent = `AI step failed: ${e.message}`;
+      }
+    }
+
+    async function runFive() {
+      refs.statusMsg.textContent = "Running 5 AI steps...";
+      for (let i = 0; i < 5; i++) {
+        if (episodeDone) break;
+        await autoStep();
+      }
+    }
+
+    document.getElementById("resetBtn").addEventListener("click", resetEpisode);
+    document.getElementById("autoStepBtn").addEventListener("click", autoStep);
+    document.getElementById("runFiveBtn").addEventListener("click", runFive);
+    document.getElementById("assignDoctorBtn").addEventListener("click", assignDoctor);
+    document.querySelectorAll(".actionBtn").forEach(btn => btn.addEventListener("click", () => manualStep(btn.dataset.action)));
+
+    resetEpisode();
+  </script>
+</body>
+</html>
